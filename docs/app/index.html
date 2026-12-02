@@ -2311,6 +2311,48 @@
       position: relative;
       z-index: 1;
     }
+    /* Back cover intro block — sits where the name used to be, leaves the answer more room */
+    .back-intro-block {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 0 88px 10px 0;
+      margin-bottom: 2px;
+      border-bottom: 1.5px solid rgba(17,17,17,0.14);
+    }
+    .back-intro-block::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      right: 0;
+      width: 72px;
+      height: 7px;
+      background: var(--back-accent-main);
+      pointer-events: none;
+    }
+    .back-intro-line {
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      line-height: 1.32;
+      color: #171512;
+      letter-spacing: 0.01em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .back-intro-meta {
+      font-size: 0.55rem;
+      line-height: 1.3;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(17,17,17,0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .back-name-row::before {
       content: '';
       position: absolute;
@@ -8226,6 +8268,56 @@ function buildBackKeywords(card) {
   ].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 8);
 }
 
+const DOMAIN_EN = {
+  '哲学 / 思想家': 'Philosophy',
+  '古代文明 / 帝王 / 战略家': 'Empires & Strategy',
+  '文学家 / 作家': 'Literature',
+  '企业家 / 科技领袖': 'Founders & Tech Leaders',
+  '电影 / 动漫 / 小说角色': 'Screen & Fiction',
+  '科学家 / 发明家': 'Science & Invention',
+  '数学 / 计算机 / AI': 'Math, Computing & AI',
+  '体育传奇': 'Sports Legends',
+  '艺术家 / 音乐家': 'Art & Music',
+  '动漫 / 游戏角色': 'Anime & Games',
+  '导演 / 编剧 / 电影大师': 'Filmmaking',
+  '政治 / 历史人物': 'Politics & History',
+  '建筑 / 设计 / 时尚': 'Design & Fashion',
+  '神话 / 传说人物': 'Myth & Legend',
+  '经典小说角色': 'Classic Fiction',
+  '探险家 / 冒险者': 'Explorers',
+  '社会运动 / 精神领袖': 'Movements & Faith',
+  '心理学 / 自我成长领域': 'Psychology'
+};
+const ARCHETYPE_EN = {
+  '战略家': 'Strategist', '科学探索者': 'Explorer of Ideas', '系统工程师': 'Systems Thinker',
+  '人性观察者': 'Observer of Human Nature', '冠军心态': 'Champion Mindset', '战斗意志': 'Fighting Spirit',
+  '创造者': 'Maker', '叙事者': 'Storyteller', '思想导师': 'Thought Mentor', '开拓者': 'Pioneer',
+  '设计思维': 'Design Thinker', '英雄原型': 'Hero Archetype', '领导者': 'Leader', '冒险家': 'Adventurer',
+  '行动者': 'Doer', '道德抉择': 'Moral Compass', '创业狂人': 'Startup Maverick', '心智教练': 'Mind Coach',
+  '浪漫主义/文艺型': 'Romantic', '痛苦成长型': 'Forged by Hardship', '精神自由型': 'Free Spirit',
+  '野心家/权力型': 'Power Player', '极端理性': 'Rationalist', '理想主义': 'Idealist',
+  '孤独天才': 'Lone Genius', '深度洞察者': 'Deep Observer', '温柔导师型': 'Gentle Mentor',
+  '黑暗魅力型': 'Dark Charisma'
+};
+function hasCJK(value) {
+  return /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff]/.test(String(value || ''));
+}
+function englishOnly(value, fallback) {
+  const text = String(value || '').trim();
+  return (!text || hasCJK(text)) ? (fallback || '') : text;
+}
+function enDomain(card) {
+  const key = String(card.domain || '').trim();
+  return DOMAIN_EN[key] || (hasCJK(key) ? 'Advisor' : (key || 'Advisor'));
+}
+function enArchetype(card) {
+  const key = String(card.archetype || '').trim();
+  return ARCHETYPE_EN[key] || (hasCJK(key) ? 'Original Thinker' : (key || 'Original Thinker'));
+}
+function enEraLine(card) {
+  return englishOnly(card.eraLine, '') || englishOnly(card.posterNote, '') || enDomain(card);
+}
+
 function buildBackMeta(card) {
   const domain = card.domain || 'Think Tank Advisor';
   const archetype = card.archetype || 'Multidimensional Thinker';
@@ -8249,7 +8341,7 @@ function buildCardViewModel(rec, detail) {
   const staticConfig = CELEBRITIES[detail.chinese_name] || {};
   const profile = detail.persona_profile || {};
   const [posterColor, posterColorSoft] = getPosterPalette(detail.english_name, detail.chinese_name);
-  const intro = profile.one_line_identity || detail.brief_intro || rec.reason;
+  const intro = englishOnly(profile.one_line_identity, '') || englishOnly(detail.era_context, '') || '';
   const domain = profile.domain_category || detail.domain_category || '';
   const archetype = profile.archetype || detail.ai_archetype || '';
   const traits = normalizeItems(detail.persona_traits || [], 4);
@@ -8259,9 +8351,10 @@ function buildCardViewModel(rec, detail) {
     slug: rec.person_slug,
     name: detail.english_name || detail.chinese_name || rec.person_name,
     englishName: detail.english_name || '',
-    era: (detail.era_context || detail.domain_category || 'THINK TANK').toUpperCase(),
+    era: (englishOnly(detail.era_context, '') || 'Think Tank').toUpperCase(),
+    eraLine: englishOnly(detail.era_context, ''),
     posterTitle: toPosterTitle(detail.english_name, detail.chinese_name).filter(Boolean),
-    posterNote: staticConfig.posterNote || detail.brief_intro || rec.reason,
+    posterNote: englishOnly(staticConfig.posterNote, '') || englishOnly(detail.era_context, ''),
     posterColor,
     posterColorSoft,
     image: normalizePortrait(detail.portrait_asset, detail.english_name, detail.chinese_name || rec.person_name, detail.domain_category),
@@ -8537,10 +8630,10 @@ function buildPeoplePageViewModel(person, index = 0) {
     englishName: person.english_name || '',
     domain: person.domain_category || 'Think Tank',
     archetype: person.ai_archetype || '',
-    intro: person.brief_intro || '',
-    era: (person.era_context || person.domain_category || 'THINK TANK').toUpperCase(),
+    intro: englishOnly(person.era_context, '') || person.brief_intro || '',
+    era: (englishOnly(person.era_context, '') || 'Think Tank').toUpperCase(),
     posterTitle: toPosterTitle(person.english_name, person.chinese_name).filter(Boolean),
-    posterNote: staticConfig.posterNote || reason,
+    posterNote: englishOnly(staticConfig.posterNote, '') || englishOnly(person.era_context, '') || englishOnly(reason, ''),
     image: normalizePortrait(person.portrait_asset, person.english_name, person.chinese_name || person.slug, person.domain_category),
     posterColor,
     posterColorSoft,
@@ -8628,7 +8721,7 @@ function renderPeopleGrid() {
               <img class="poster-cutout echo" src="${person.image}" alt="">
               <img class="poster-cutout main" src="${person.image}" alt="${escapeHTML(person.name)}">
               <div class="poster-footer">
-                <div class="poster-caption">${escapeHTML(person.tags[0] || person.domain || 'Think Tank')}</div>
+                <div class="poster-caption">${escapeHTML(enDomain(person))}</div>
                 <div class="poster-flip">Chat</div>
               </div>
             </div>
@@ -10911,7 +11004,7 @@ function renderCards(cardItems) {
                   <img class="poster-cutout echo" src="${card.image}" alt="">
                   <img class="poster-cutout main" src="${card.image}" alt="${escapeHTML(card.name)}">
                   <div class="poster-footer">
-                    <div class="poster-caption">${escapeHTML(card.tags[0] || 'Think Tank')}</div>
+                    <div class="poster-caption">${escapeHTML(enDomain(card))}</div>
                     <div class="poster-flip">Open Back</div>
                   </div>
                   <button class="poster-chat-btn" type="button" data-chat-slug="${escapeHTML(card.slug)}">Talk 1:1 <span aria-hidden="true">→</span></button>
@@ -10921,12 +11014,9 @@ function renderCards(cardItems) {
                     <div class="back-index">Card 0${i + 1}</div>
                   </div>
                   <div class="back-body">
-                    <div class="back-name-row">
-                      <div class="back-name-block">
-                        <div class="back-name">${escapeHTML(card.name)}</div>
-                        <div class="back-subname">${escapeHTML(card.englishName || card.name)}</div>
-                      </div>
-                      <div class="back-era">${escapeHTML(card.era)}</div>
+                    <div class="back-intro-block">
+                      <div class="back-intro-line">${escapeHTML(enEraLine(card))}</div>
+                      <div class="back-intro-meta">${escapeHTML(enDomain(card))} · ${escapeHTML(enArchetype(card))}</div>
                     </div>
 
                     <div class="back-scroll">
@@ -10937,23 +11027,13 @@ function renderCards(cardItems) {
                         <div class="back-answer">${escapeHTML(buildQuote(card))}</div>
                       </div>
 
+                      ${hasCJK(card.reason) ? '' : `
                       <div class="back-section">
-                        <div class="back-section-label">Character perspective</div>
-                        <div class="back-meta">${buildBackMeta(card)}</div>
-                        <div class="back-intro" style="margin-top:10px;">${escapeHTML(card.intro || card.title)}</div>
-                      </div>
-
-                      <div class="back-section">
-                        <div class="back-section-label">Reason for Recommendation</div>
+                        <div class="back-section-label">Why this advisor</div>
                         <div class="back-rationale">${escapeHTML(card.reason)}</div>
-                      </div>
+                      </div>`}
 
-                      <div class="back-section">
-                        <div class="back-section-label">Keywords</div>
-                        <div class="back-keywords-text">${buildBackKeywordText(card)}</div>
-                      </div>
-
-                      <div class="back-section back-citations-section" style="${card.citations.length ? '' : 'display:none;'}">
+                      <div class="back-section back-citations-section" style="${card.citations.length && !hasCJK(JSON.stringify(card.citations)) ? '' : 'display:none;'}">
                         <div class="back-section-label">Basis for Reference</div>
                         <div class="back-citations">${buildCitationMarkup(card)}</div>
                       </div>
