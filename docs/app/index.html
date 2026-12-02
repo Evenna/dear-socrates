@@ -2343,6 +2343,21 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    /* Hovering the intro line reveals the whole sentence */
+    .back-intro-block:hover {
+      z-index: 6;
+    }
+    .back-intro-block:hover .back-intro-line {
+      -webkit-line-clamp: unset;
+      -webkit-box-orient: initial;
+      display: block;
+      overflow: visible;
+      margin: -8px -14px -10px;
+      padding: 8px 14px 12px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #efe7da 0%, #e9dfd0 100%);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06);
+    }
     .back-intro-meta {
       font-size: 0.55rem;
       line-height: 1.3;
@@ -11268,6 +11283,26 @@ function renderCards(cardItems) {
     }
   }
 
+  // Any click inside a card flips it — no matter which part of the card you hit.
+  let lastCardHit = 0;
+  function cardAtPoint(x, y) {
+    let best = null;
+    cards.forEach((card) => {
+      const rect = card.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+      const area = rect.width * rect.height;
+      if (!best || area < best.area) best = { card, area };
+    });
+    return best ? best.card : null;
+  }
+  async function flipFromCard(card, source) {
+    if (!card) return;
+    const now = Date.now();
+    if (now - lastCardHit < 350) return;
+    lastCardHit = now;
+    await handleCardInteraction(Number(card.dataset.index), { source });
+  }
+
   track.addEventListener('click', async (event) => {
     const chatBtn = event.target.closest?.('[data-chat-slug]');
     if (chatBtn) {
@@ -11283,10 +11318,16 @@ function renderCards(cardItems) {
       openCardChat(hitChat.dataset.chatSlug);
       return;
     }
-    const card = hit?.closest?.('.card');
-    if (!card || !track.contains(card)) return;
-    const index = Number(card.dataset.index);
-    await handleCardInteraction(index, { source: 'track-click' });
+    const card = hit?.closest?.('.card') || cardAtPoint(event.clientX, event.clientY);
+    await flipFromCard(card, 'track-click');
+  });
+
+  cards.forEach((card) => {
+    card.addEventListener('click', async (event) => {
+      if (event.target.closest?.('[data-chat-slug]')) return;
+      if (suppressClick) return;
+      await flipFromCard(card, 'card-click');
+    });
   });
 
   roundtableBtn?.addEventListener('click', async () => {
