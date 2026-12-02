@@ -152,13 +152,21 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1px solid rgba(212,175,123,0.34);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255,255,255,0.02);
+      background: rgba(255,255,255,0.03);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
       font-size: 0.9rem;
+      overflow: hidden;
+    }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: sepia(0.18) saturate(0.92) contrast(1.02);
     }
     .brand-copy {
       display: flex;
@@ -4415,7 +4423,7 @@
     <header>
       <div class="topbar">
         <a class="brand" href="#">
-          <span class="brand-mark">S</span>
+          <span class="brand-mark"><img src="assets/brand-socrates.webp" alt="Socrates" width="38" height="38"></span>
           <span class="brand-copy">
             <span class="logo">Dear <i>Socrates</i></span>
           </span>
