@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     agent_greeting: str = '我在。你可以直接问我。'
     max_context_chunks: int = 5
     recommendation_top_k: int = 5
+    recommend_use_llm: bool = True
+    recommend_model: str = ''
     import_dataset_path: Path = DEFAULT_DATASET_PATH
 
     @field_validator('cors_origins', mode='before')

@@ -1,4 +1,4 @@
-# 苏格拉底请回答 `zhinang-tuan`
+# Dear Socrates · 苏格拉底请回答 ｜ dear-socrates
 
 一个以“历史/文学/商业/艺术/科学人物作为顾问”的对话式网页项目。
 

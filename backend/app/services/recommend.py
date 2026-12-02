@@ -46,14 +46,21 @@ CATEGORY_TO_DOMAIN = {
 class RecommendService:
     def __init__(self, db: Session) -> None:
         self.db = db
-        self.llm_service = MiniMaxService()
+        # Ranking is a short, structured pick; a lite model keeps the deck instant.
+        self.llm_service = MiniMaxService(model=settings.recommend_model or None)
 
     async def recommend(self, request: RecommendRequest) -> RecommendResponse:
         people = self._load_people()
         life_notes = self._load_life_notes(people)
         top_k = request.top_k or settings.recommendation_top_k
         keyword_items = self._keyword_rank(request.question, people, life_notes)
-        llm_items = await self._llm_rank(request.question, people, life_notes, top_k)
+        llm_items: list[RecommendationItem] = []
+        if settings.recommend_use_llm:
+            try:
+                llm_items = await self._llm_rank(request.question, people, life_notes, top_k)
+            except Exception:
+                # Ranking is a nicety; keyword ranking already produced a usable deck.
+                llm_items = []
         merged = self._merge_picks(llm_items, keyword_items, people, life_notes, request.question, top_k)
         return RecommendResponse(question=request.question, recommendations=merged)
 

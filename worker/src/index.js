@@ -255,14 +255,18 @@ async function respondOne(env, person, question, history, { temp = 0.65, maxToke
 /* ── HTTP ── */
 function corsHeaders(env, origin) {
   const allow = String(env.ALLOW_ORIGIN || '*').split(',').map(s => s.trim()).filter(Boolean);
-  const ok = allow.includes('*') || !origin ? (allow[0] === '*' ? '*' : (origin || allow[0] || '*')) : (allow.includes(origin) ? origin : allow[0]);
-  return {
-    'Access-Control-Allow-Origin': ok,
+  const matches = (rule, o) => rule === '*' || rule === o ||
+    (rule.includes('*') && new RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(o));
+  const hit = origin && allow.find(rule => matches(rule, origin));
+  const value = hit ? (hit === '*' ? '*' : origin) : (allow.includes('*') ? '*' : (origin ? '' : allow[0] || '*'));
+  const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
+  if (value) headers['Access-Control-Allow-Origin'] = value;
+  return headers;
 }
 const json = (data, status, headers) => new Response(JSON.stringify(data), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
 

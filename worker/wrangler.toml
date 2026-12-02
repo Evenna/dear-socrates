@@ -6,6 +6,6 @@ compatibility_date = "2025-09-01"
 LLM_BASE_URL = "https://api.deepseek.com"
 LLM_MODEL = "deepseek-flash"
 # 只允许这些网页调用（逗号分隔；本地调试可临时改成 "*"）
-ALLOW_ORIGIN = "https://evenna.github.io,http://127.0.0.1:8921,http://127.0.0.1:8000"
+ALLOW_ORIGIN = "https://dear-socrates.pages.dev,https://*.dear-socrates.pages.dev,https://evenna.github.io,http://127.0.0.1:8921,http://127.0.0.1:8000"
 
 # 密钥不写这里：npx wrangler secret put LLM_API_KEY
