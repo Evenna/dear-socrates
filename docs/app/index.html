@@ -2343,21 +2343,30 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    /* Hovering the intro line reveals the whole sentence */
-    .back-intro-block:hover {
-      z-index: 6;
+    /* Cursor-following tooltip — full sentence appears in a rounded bubble at the pointer */
+    #hover-tip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 99999;
+      max-width: 330px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(23,21,18,0.95);
+      color: #f7f2e8;
+      font-family: var(--font-serif);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      letter-spacing: 0.01em;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.26), 0 2px 8px rgba(0,0,0,0.12);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 120ms ease;
+      pointer-events: none;
+      will-change: transform;
     }
-    .back-intro-block:hover .back-intro-line {
-      -webkit-line-clamp: unset;
-      -webkit-box-orient: initial;
-      display: block;
-      overflow: visible;
-      margin: -8px -14px -10px;
-      padding: 8px 14px 12px;
-      border-radius: 3px;
-      background: linear-gradient(180deg, #efe7da 0%, #e9dfd0 100%);
-      box-shadow: 0 14px 30px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06);
-    }
+    #hover-tip.is-visible { opacity: 1; }
     .back-intro-meta {
       font-size: 0.55rem;
       line-height: 1.3;
@@ -11390,6 +11399,77 @@ function renderCards(cardItems) {
       card.style.setProperty('--tilt-y', '0deg');
     });
   });
+
+  /* Tooltip that rides the cursor: shows the untruncated sentence in a small rounded bubble */
+  (function initHoverTip() {
+    if (window.__hoverTipReady) return;
+    window.__hoverTipReady = true;
+
+    const tip = document.createElement('div');
+    tip.id = 'hover-tip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+
+    let active = null;
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+
+    const render = () => {
+      raf = 0;
+      if (!active) return;
+      const pad = 12;
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      let left = px + 18;
+      let top = py + 22;
+      if (left + w + pad > window.innerWidth) left = Math.max(pad, px - w - 18);
+      if (top + h + pad > window.innerHeight) top = Math.max(pad, py - h - 16);
+      tip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    };
+
+    const show = (el) => {
+      const text = (el.dataset.tip || el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      tip.textContent = text;
+      tip.classList.add('is-visible');
+      if (!raf) raf = requestAnimationFrame(render);
+    };
+
+    const hide = () => {
+      active = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      tip.classList.remove('is-visible');
+    };
+
+    document.addEventListener('mouseover', (event) => {
+      const el = event.target.closest ? event.target.closest('[data-tip], .back-intro-line, .back-intro-meta, .poster-subcopy') : null;
+      if (!el || el === active) return;
+      const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+      if (!el.dataset.tip && !clipped) return;
+      active = el;
+      px = event.clientX;
+      py = event.clientY;
+      show(el);
+    });
+
+    document.addEventListener('mousemove', (event) => {
+      if (!active) return;
+      px = event.clientX;
+      py = event.clientY;
+      if (!raf) raf = requestAnimationFrame(render);
+    });
+
+    document.addEventListener('mouseout', (event) => {
+      if (!active) return;
+      const to = event.relatedTarget;
+      if (to && active.contains(to)) return;
+      hide();
+    });
+
+    window.addEventListener('scroll', hide, { passive: true });
+    window.addEventListener('blur', hide);
+  })();
 
   cards.forEach((card) => card.classList.remove('is-active'));
   let previewSelectCard = () => {};
