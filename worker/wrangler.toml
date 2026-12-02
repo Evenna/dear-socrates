@@ -9,3 +9,8 @@ LLM_MODEL = "deepseek-flash"
 ALLOW_ORIGIN = "https://dear-socrates.pages.dev,https://*.dear-socrates.pages.dev,https://evenna.github.io,http://127.0.0.1:8921,http://127.0.0.1:8000"
 
 # 密钥不写这里：npx wrangler secret put LLM_API_KEY
+
+# 已发布的辩论存这里（KV），不再写文件
+[[kv_namespaces]]
+binding = "AGORA_KV"
+id = "cbedc0426b2d4b3ba66ec9c9b706d7ea"

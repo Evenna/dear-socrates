@@ -5,6 +5,7 @@
 //            /api/chat/group/prepare /api/chat/group/turn /api/chat/group/synthesis
 // 密钥：wrangler secret put LLM_API_KEY
 import { PEOPLE } from './data.js';
+import { HALLS, SEEDED_DEBATES } from './agora-data.js';
 
 const BY_SLUG = new Map(PEOPLE.map(p => [p.slug, p]));
 const MAX_SEATS = 6, MAX_INVITES = 2, CTX_CHUNKS = 5;
@@ -252,6 +253,280 @@ async function respondOne(env, person, question, history, { temp = 0.65, maxToke
   return { answer: finalSentence(answer, 700) || oneLine(answer), retrieved };
 }
 
+/* ── The Agora: themed debate halls (mirrors backend/app/api/routers/agora.py) ── */
+const STANCES = ['for', 'against', 'undecided'];
+const AGORA_SEATS = 5;
+const MEM_PUBLISHED = [];
+
+const isoWeek = (d = new Date()) => {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const hallById = (id) => HALLS.find(h => h.id === id) || null;
+const motionOfWeek = (hall) => hall.motions[isoWeek() % hall.motions.length];
+
+async function publishedDebates(env) {
+  if (env && env.AGORA_KV) {
+    try { return (await env.AGORA_KV.get('published', 'json')) || []; } catch { /* fall through */ }
+  }
+  return MEM_PUBLISHED;
+}
+async function savePublished(env, list) {
+  if (env && env.AGORA_KV) {
+    try { await env.AGORA_KV.put('published', JSON.stringify(list)); return; } catch { /* fall through */ }
+  }
+  MEM_PUBLISHED.length = 0;
+  MEM_PUBLISHED.push(...list);
+}
+
+function hallResidents(hall) {
+  const bySlug = BY_SLUG;
+  const slugs = hall.featured.filter(s => bySlug.has(s));
+  const seen = new Set(slugs);
+  const extra = PEOPLE
+    .filter(p => hall.domains.includes(p.domain) && !seen.has(p.slug))
+    .map(p => p.slug)
+    .sort();
+  return [...slugs, ...extra].map(s => {
+    const p = bySlug.get(s);
+    return { slug: s, name: p.en, era: p.era || '', intro: p.era || p.en };
+  });
+}
+
+const debateSummary = (d) => {
+  const keys = ['id', 'hall', 'motion', 'name', 'avatar', 'role', 'city', 'date', 'participants', 'tally', 'likes', 'published'];
+  const out = {};
+  for (const k of keys) out[k] = d[k] === undefined ? null : d[k];
+  out.replies = (d.transcript || []).length;
+  out.comments = (d.comments || []).length;
+  return out;
+};
+
+async function debatesFor(env, hallId) {
+  const items = [...(await publishedDebates(env)), ...SEEDED_DEBATES].filter(d => d.hall === hallId);
+  return items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+async function allDebates(env) {
+  return [...(await publishedDebates(env)), ...SEEDED_DEBATES];
+}
+
+async function agoraHalls(env) {
+  const out = [];
+  for (const hall of HALLS) {
+    const residents = hallResidents(hall);
+    const debates = await debatesFor(env, hall.id);
+    out.push({
+      id: hall.id, title: hall.title, zh: hall.zh, copy: hall.copy,
+      motion: motionOfWeek(hall), motions: hall.motions,
+      resident_count: residents.length, featured: residents.slice(0, 3).map(r => r.slug),
+      debate_count: debates.length,
+      live_count: 2 + (debates.length * 7 + new Date().getUTCDate()) % 9,
+    });
+  }
+  return { halls: out };
+}
+
+async function agoraHall(env, id) {
+  const hall = hallById(id);
+  if (!hall) return null;
+  const debates = await debatesFor(env, id);
+  return {
+    id: hall.id, title: hall.title, zh: hall.zh, copy: hall.copy,
+    motion: motionOfWeek(hall), motions: hall.motions,
+    residents: hallResidents(hall),
+    debates: debates.map(debateSummary),
+  };
+}
+
+const TURN_INSTRUCTIONS =
+  'You are taking part in a public debate in the Agora, the Athenian square. ' +
+  'Stay fully in character: your real convictions, your life, your voice. ' +
+  'Address the other debaters by name when you disagree or agree with a specific point. ' +
+  'Reply ONLY with JSON: {"stance": "for" | "against" | "undecided", "move": "argues" | "rebuts" | "concedes" | "reframes", "text": "..."}. ' +
+  '"stance" is your honest current answer to the motion: "for" means you answer YES to the motion as worded, "against" means NO, ' +
+  '"undecided" means you reject the framing or are genuinely torn (you may change it if persuaded, but do not flip lightly). ' +
+  '"text" is what you say aloud: 2 to 3 vivid sentences, max 60 words, in English, no speaker label, no ellipses.';
+
+function renderTranscript(turns, names) {
+  const lines = turns.slice(-14).map(t => {
+    const who = t.speaker === 'user' ? 'Audience member (the user)' : (names[t.speaker] || t.speaker);
+    const tag = t.stance ? ` [${t.stance}]` : '';
+    return `${who}${tag}: ${t.text}`;
+  });
+  return lines.join('\n') || '(Nobody has spoken yet. You open the debate.)';
+}
+
+function parseTurn(raw) {
+  const text = String(raw || '').trim();
+  let data = null;
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) { try { data = JSON.parse(m[0]); } catch { data = null; } }
+  if (!data || typeof data !== 'object') {
+    if (text.length < 8 || ['pass', 'skip'].includes(text.toLowerCase().replace(/\.$/, ''))) return null;
+    data = { stance: 'undecided', move: 'argues', text };
+  }
+  let stance = String(data.stance || 'undecided').toLowerCase();
+  if (!STANCES.includes(stance)) stance = 'undecided';
+  let move = String(data.move || 'argues').toLowerCase();
+  if (!['argues', 'rebuts', 'concedes', 'reframes'].includes(move)) move = 'argues';
+  const speech = String(data.text || '').replace(/\s+/g, ' ').trim().replace(/^["“”]+|["“”]+$/g, '');
+  if (speech.length < 8 || ['pass', 'skip'].includes(speech.toLowerCase().replace(/\.$/, ''))) return null;
+  return { stance, move, text: speech.slice(0, 1400) };
+}
+
+const tallyOf = (stances, seats) => {
+  const t = { for: 0, against: 0, undecided: 0 };
+  for (const s of seats) t[STANCES.includes(stances[s]) ? stances[s] : 'undecided'] += 1;
+  return t;
+};
+
+async function floorNames(seats, transcript) {
+  const names = {};
+  const wanted = [...new Set([...seats, ...transcript.map(t => t.speaker).filter(s => !['user', 'host', 'system'].includes(s))])];
+  for (const s of wanted) names[s] = BY_SLUG.has(s) ? BY_SLUG.get(s).en : s;
+  return names;
+}
+
+async function speakerBrief(env, motion, question, seatSlugs, speaker, stances, round, transcript, names, opts = {}) {
+  const person = BY_SLUG.get(speaker);
+  if (!person) return null;
+  const retrieved = retrieve(person, `${motion} ${question || ''}`, 3);
+  const system = personaPrompt(person, retrieved);
+  const others = seatSlugs.filter(s => s !== speaker).map(s => names[s]).join(', ') || 'nobody else';
+  let ask = '';
+  if (question) {
+    ask = `\nThe audience member just said to ${opts.direct ? 'you directly' : 'the floor'}: "${question}". ` +
+      (opts.direct ? 'Answer them first, through the lens of the motion.'
+        : 'If others have already answered, do not repeat them: add, push back, or build on what was just said.');
+  } else if (transcript.length) {
+    ask = '\nReact to what was just said — the last speaker especially — rather than restating your opening.';
+  }
+  const passing = opts.allowPass
+    ? '\nYou do NOT have to speak. Only speak if you have something genuinely new, a sharp disagreement, ' +
+      'or the remark touches your own life. Otherwise reply exactly {"pass": true}.'
+    : '';
+  const user = `${TURN_INSTRUCTIONS}${passing}\n\nMOTION: "${motion}"\nRound ${round}. Also on the floor: ${others}.\n` +
+    `Your previous stance: ${stances[speaker] || 'none yet'}.\n\nDEBATE SO FAR:\n${renderTranscript(transcript, names)}${ask}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+async function agoraTurn(env, body) {
+  const motion = String(body.motion || '').trim();
+  const seats = [...new Set((body.seats || []).map(String))].slice(0, AGORA_SEATS);
+  const speaker = String(body.speaker || '');
+  const transcript = Array.isArray(body.transcript) ? body.transcript : [];
+  const stances = body.stances && typeof body.stances === 'object' ? body.stances : {};
+  const question = body.question ? String(body.question).trim() : '';
+  const round = Math.max(1, +body.round || 1);
+  if (motion.length < 3) throw Object.assign(new Error('Motion is required.'), { status: 400 });
+  if (!seats.length) throw Object.assign(new Error('Seats are required.'), { status: 400 });
+  if (!seats.includes(speaker)) throw Object.assign(new Error('That speaker is not on the floor.'), { status: 400 });
+  const names = await floorNames(seats, transcript);
+  const messages = await speakerBrief(env, motion, question, seats, speaker, stances, round, transcript, names,
+    { direct: !!body.direct, allowPass: !!body.allow_pass });
+  if (!messages) throw Object.assign(new Error('No profile for this speaker.'), { status: 404 });
+  let raw = '';
+  try {
+    raw = await llm(env, messages, { temperature: 0.85, maxTokens: 320, timeout: 60000 });
+  } catch (e) {
+    throw Object.assign(new Error('The floor fell silent. Try again in a moment.'), { status: 502 });
+  }
+  if (body.allow_pass && /"pass"\s*:\s*true/.test(raw)) return { turn: null, speaker };
+  const data = parseTurn(raw);
+  if (!data) {
+    if (body.allow_pass) return { turn: null, speaker };
+    throw Object.assign(new Error('The floor fell silent. Try again in a moment.'), { status: 502 });
+  }
+  return { turn: { speaker, name: names[speaker], round, ...data }, speaker };
+}
+
+async function agoraRound(env, body) {
+  const motion = String(body.motion || '').trim();
+  const seats = [...new Set((body.seats || []).map(String))].slice(0, AGORA_SEATS);
+  const transcript = Array.isArray(body.transcript) ? body.transcript : [];
+  const stances = body.stances && typeof body.stances === 'object' ? body.stances : {};
+  const question = body.question ? String(body.question).trim() : '';
+  const round = Math.max(1, +body.round || 1);
+  const speakers = body.target && seats.includes(String(body.target)) ? [String(body.target)] : seats;
+  const names = await floorNames(seats, transcript);
+  const jobs = speakers.map(async (slug) => {
+    const messages = await speakerBrief(env, motion, question, seats, slug, stances, round, transcript, names, { direct: !!body.target });
+    if (!messages) return null;
+    try {
+      const raw = await llm(env, messages, { temperature: 0.85, maxTokens: 320, timeout: 60000 });
+      const data = parseTurn(raw);
+      return data ? { speaker: slug, name: names[slug], round, ...data } : null;
+    } catch { return null; }
+  });
+  const turns = (await Promise.all(jobs)).filter(Boolean);
+  if (!turns.length) throw Object.assign(new Error('The floor fell silent. Try again in a moment.'), { status: 502 });
+  if (round > 1 && !body.target) turns.sort(() => Math.random() - 0.5);
+  const merged = {};
+  for (const [k, v] of Object.entries(stances)) if (seats.includes(k)) merged[k] = v;
+  for (const t of turns) merged[t.speaker] = t.stance;
+  return { round, turns, stances: merged, tally: tallyOf(merged, seats) };
+}
+
+async function agoraVerdict(env, body) {
+  const motion = String(body.motion || '').trim();
+  const seats = [...new Set((body.seats || []).map(String))].slice(0, AGORA_SEATS);
+  const transcript = Array.isArray(body.transcript) ? body.transcript : [];
+  const stances = body.stances && typeof body.stances === 'object' ? body.stances : {};
+  const names = await floorNames(seats, transcript);
+  const prompt =
+    'You are the scribe of the Agora. Write the verdict of this debate as JSON only:\n' +
+    '{"headline": "short evocative title, max 9 words", "summary": "2-3 sentences: where the Agora landed and why", ' +
+    '"for": ["2 crisp points made for the motion"], "against": ["2 crisp points made against"], ' +
+    '"open": ["1-2 questions still unresolved"], "tension": "one sentence: the real crux", ' +
+    '"positions": [{"speaker": "slug", "stance": "one sentence: where this person landed"}]}\n' +
+    'Each bullet max 14 words. English. Use the slugs given.\n\n' +
+    `MOTION: "${motion}"\nDEBATERS (slug = name): ` + seats.map(s => `${s} = ${names[s]}`).join(', ') +
+    `\nFINAL STANCES: ${JSON.stringify(stances)}\n\nTRANSCRIPT:\n${renderTranscript(transcript, names)}`;
+  let data = {};
+  try {
+    const raw = await llm(env, [{ role: 'user', content: prompt }], { temperature: 0.4, maxTokens: 900, json: true, timeout: 60000 });
+    data = cleanJson(raw);
+  } catch { data = {}; }
+  if (!data || typeof data !== 'object') data = {};
+  const arr = (v) => (Array.isArray(v) ? v.map(String).slice(0, 3) : []);
+  return {
+    headline: data.headline || motion,
+    summary: data.summary || 'The Agora debated without reaching a single answer.',
+    for: arr(data.for), against: arr(data.against), open: arr(data.open),
+    tension: data.tension || '',
+    positions: (Array.isArray(data.positions) ? data.positions : []).filter(p => p && typeof p === 'object' && seats.includes(p.speaker)),
+    tally: tallyOf(stances, seats),
+  };
+}
+
+async function agoraPublish(env, body) {
+  const hall = hallById(String(body.hall || ''));
+  if (!hall) throw Object.assign(new Error('Hall not found.'), { status: 404 });
+  const motion = String(body.motion || '').trim();
+  const seats = [...new Set((body.seats || []).map(String))].slice(0, AGORA_SEATS);
+  const stances = body.stances && typeof body.stances === 'object' ? body.stances : {};
+  const transcript = Array.isArray(body.transcript) ? body.transcript : [];
+  const v = body.verdict && typeof body.verdict === 'object' ? body.verdict : {};
+  const id = `agora/${hall.id}-${Date.now().toString(16)}`;
+  const debate = {
+    id, hall: hall.id, motion, mode: 'agora', published: true,
+    name: String(body.author || 'Anonymous visitor').slice(0, 40), avatar: '', role: 'Visitor', city: '', date: today(),
+    headline: v.headline || motion, question: motion, context: v.summary || '',
+    topics: [hall.title], participants: seats,
+    stances, tally: tallyOf(stances, seats),
+    transcript, verdict: { for: v.for || [], against: v.against || [], open: v.open || [] },
+    summary: { tldr: v.summary || '', positions: v.positions || [], conclusion: v.summary || '', tension: v.tension || '' },
+    comments: [], likes: 0, shares: 0, saves: 0,
+  };
+  const list = await publishedDebates(env);
+  await savePublished(env, [debate, ...list].slice(0, 300));
+  return { id, debate };
+}
+
 /* ── HTTP ── */
 function corsHeaders(env, origin) {
   const allow = String(env.ALLOW_ORIGIN || '*').split(',').map(s => s.trim()).filter(Boolean);
@@ -430,9 +705,52 @@ export default {
         return json({ synthesis: finalSentence(raw, 260) || oneLine(raw) }, 200, cors);
       }
 
+      /* ── Agora (debate halls) ── */
+      if (path === '/api/agora/halls' && request.method === 'GET') {
+        return json(await agoraHalls(env), 200, cors);
+      }
+
+      const hallMatch = path.match(/^\/api\/agora\/halls\/([^/]+)$/);
+      if (hallMatch && request.method === 'GET') {
+        const hall = await agoraHall(env, decodeURIComponent(hallMatch[1]));
+        if (!hall) return bad('Hall not found.', 404);
+        return json(hall, 200, cors);
+      }
+
+      if (path === '/api/agora/debates' && request.method === 'GET') {
+        const hallId = url.searchParams.get('hall');
+        let items = await allDebates(env);
+        if (hallId) items = items.filter(d => d.hall === hallId);
+        return json({ demo: true, debates: items.map(debateSummary) }, 200, cors);
+      }
+
+      const debateMatch = path.match(/^\/api\/agora\/debates\/(.+)$/);
+      if (debateMatch && request.method === 'GET') {
+        const id = decodeURIComponent(debateMatch[1]);
+        const found = (await allDebates(env)).find(d => d.id === id);
+        if (!found) return bad('Debate not found.', 404);
+        return json(found, 200, cors);
+      }
+
+      if (path === '/api/agora/turn' && request.method === 'POST') {
+        return json(await agoraTurn(env, body), 200, cors);
+      }
+
+      if (path === '/api/agora/round' && request.method === 'POST') {
+        return json(await agoraRound(env, body), 200, cors);
+      }
+
+      if (path === '/api/agora/verdict' && request.method === 'POST') {
+        return json(await agoraVerdict(env, body), 200, cors);
+      }
+
+      if (path === '/api/agora/publish' && request.method === 'POST') {
+        return json(await agoraPublish(env, body), 200, cors);
+      }
+
       return bad('Not found.', 404);
     } catch (e) {
-      return json({ detail: String(e && e.message || e) }, 500, cors);
+      return json({ detail: String(e && e.message || e) }, (e && e.status) || 500, cors);
     }
   },
 };

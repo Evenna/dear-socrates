@@ -121,6 +121,9 @@ uvicorn app.main:app --reload --port 8000
 - `POST /api/recommend`
 - `POST /api/chat/respond`
 - `POST /api/chat/group`
+- `GET /api/agora/halls` / `GET /api/agora/halls/{id}`
+- `GET /api/agora/debates` / `GET /api/agora/debates/{id}`
+- `POST /api/agora/turn` / `POST /api/agora/round` / `POST /api/agora/verdict` / `POST /api/agora/publish`
 - `POST /api/agent/open` / `POST /api/agent/ask` / `POST /api/agent/close`
 
 ## MR 眼镜智能体（DeepSeek）
