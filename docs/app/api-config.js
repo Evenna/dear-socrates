@@ -1,1 +1,1 @@
-window.ASK_SOCRATES_API = 'https://gathering-volt-villas-operators.trycloudflare.com/api';
+window.ASK_SOCRATES_API = 'https://socrates-api.evenna-cook.workers.dev/api';

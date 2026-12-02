@@ -30,3 +30,7 @@ assets/character_cutouts/*-backup.png
 
 # Browser verification artifacts
 .playwright-cli/
+
+# worker local state
+worker/node_modules/
+worker/.wrangler/

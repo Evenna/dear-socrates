@@ -1,0 +1,5 @@
+{
+  "name": "socrates-api",
+  "private": true,
+  "type": "module"
+}

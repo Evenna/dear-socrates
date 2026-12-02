@@ -6,6 +6,7 @@ The export contains no conversations, API keys, databases, or server environment
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sys
@@ -45,7 +46,7 @@ def main() -> None:
         source = source.replace(before, after)
     source = source.replace('assets/character_cutouts/${slug}.png', 'assets/character_cutouts/${slug}.webp')
 
-    for name in ['story-community.js', 'story-community-ui.js', 'story-detail.js', 'story-community.css', 'advisor-life.js', 'advisor-life.css', 'person-timelines.js', 'agora.css', 'agora.js', 'agora-floor.js', 'agora-index-lines.webp', 'agora-debate-lines.webp']:
+    for name in ['story-community.js', 'story-community-ui.js', 'story-detail.js', 'story-community.css', 'advisor-life.js', 'advisor-life.css', 'mobile.css', 'person-timelines.js', 'agora.css', 'agora.js', 'agora-floor.js', 'agora-index-lines.webp', 'agora-debate-lines.webp']:
         shutil.copy2(ROOT / 'assets' / name, DEST / 'assets' / name)
     # Offline snapshot of the Agora (halls, residents, debates on record) for when the backend is unreachable.
     from app.api.routers import agora as agora_api
@@ -105,8 +106,10 @@ window.ASK_SOCRATES_CATALOG = window.ASK_SOCRATES_PREVIEW.people;
 '''
     (DEST / 'public-preview.js').write_text(adapter)
     api_config = DEST / 'api-config.js'
-    if not api_config.exists():
-        api_config.write_text("window.ASK_SOCRATES_API = '';\n")
+    # 默认指向已部署的 Cloudflare Worker（与 space-cook 同一账号）；
+    # 需要纯静态预览时用 ASK_SOCRATES_API='' 覆盖。
+    api_base = os.environ.get('ASK_SOCRATES_API', 'https://socrates-api.evenna-cook.workers.dev/api')
+    api_config.write_text(f"window.ASK_SOCRATES_API = '{api_base}';\n")
     source = source.replace('<script src="assets/story-community.js">', '<script src="api-config.js"></script>\n<script src="public-preview.js"></script>\n<script src="assets/story-community.js">', 1)
     source = source.replace('<span class="tagline">SOCRATES</span>', '<span class="tagline">INTERACTIVE PREVIEW</span>')
     (DEST / 'index.html').write_text(source)
