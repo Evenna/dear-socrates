@@ -115,6 +115,39 @@ window.ASK_SOCRATES_CATALOG = window.ASK_SOCRATES_PREVIEW.people;
     (DEST / 'index.html').write_text(source)
     (DEST / '.nojekyll').write_text('')
     print(f'Exported {len(catalog)} public advisor profiles and {len(replacements)} optimized illustrations to {DEST}')
+    publish_to_root()
+
+
+REDIRECT_STUB = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dear Socrates</title>
+<link rel="canonical" href="/">
+<script>location.replace('/' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=/">
+<style>html,body{height:100%;margin:0;background:#0c0b09;color:#f4ecdd;font-family:Georgia,serif}body{display:grid;place-items:center}a{color:#d4af7b}</style>
+</head>
+<body><p>Dear Socrates \u2014 <a href="/">open the site</a></p></body>
+</html>
+'''
+
+
+def publish_to_root():
+    """The app is the site root; /app/ stays as a redirect so old links keep working."""
+    root = ROOT / 'docs'
+    shutil.rmtree(root / 'assets', ignore_errors=True)
+    shutil.copytree(DEST / 'assets', root / 'assets', dirs_exist_ok=True)
+    for name in ('index.html', 'api-config.js', 'public-preview.js', '.nojekyll'):
+        src = DEST / name
+        if src.exists():
+            shutil.copy2(src, root / name)
+    (DEST / 'index.html').write_text(REDIRECT_STUB)
+    for name in ('api-config.js', 'public-preview.js'):
+        (DEST / name).unlink(missing_ok=True)
+    shutil.rmtree(DEST / 'assets', ignore_errors=True)
+    print(f'Published the app to {root} (site root); /app/ now redirects to /.')
 
 
 if __name__ == '__main__':
