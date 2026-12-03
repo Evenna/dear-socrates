@@ -115,7 +115,9 @@
     const userAv = story.avatar ? `<img class="sd-uav" src="${esc(story.avatar)}" alt="">` : `<span class="sd-uav">${esc(first[0])}</span>`;
 
     let prev = '';
-    let opened = false;
+    const userFace = story.avatar
+      ? `<span class="sd-turn-av"><img src="${esc(story.avatar)}" alt=""></span>`
+      : `<span class="sd-turn-av is-letter">${esc(first[0])}</span>`;
     const chat = turns.map(t => {
       if (t.speaker === 'system') {
         prev = '';
@@ -124,11 +126,9 @@
       const mine = t.speaker === 'user';
       const cont = t.speaker === prev;
       prev = t.speaker;
-      const drop = !mine && !opened && !cont;
-      if (drop) opened = true;
-      return `<div class="sd-turn${mine ? ' is-user' : ''}${cont ? ' is-cont' : ''}${drop ? ' is-open' : ''}">
-        <div class="sd-turn-who">${cont ? '' : `<span class="sd-turn-name">${esc(mine ? first : nameOf(t.speaker))}</span>`}</div>
-        <p class="sd-turn-text">${esc(t.text)}</p>
+      const head = cont ? '' : `<div class="sd-turn-head">${mine ? userFace : face(t.speaker, 'sd-turn-av')}<span class="sd-turn-name">${esc(mine ? first : nameOf(t.speaker))}</span></div>`;
+      return `<div class="sd-turn${mine ? ' is-user' : ''}${cont ? ' is-cont' : ''}">${head}
+        <div class="sd-turn-bub"><p class="sd-turn-text">${esc(t.text)}</p></div>
       </div>`;
     }).join('');
 
