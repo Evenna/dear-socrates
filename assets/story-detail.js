@@ -1,6 +1,6 @@
-/* Story detail — a full-screen sub-page (no site nav).
-   Left: the brief (question → summary → voices → answer → likes & comments).
-   Right: the original conversation, avatar + bubble. */
+/* Story detail — an editorial feature page.
+   One scrolling spread: masthead question, the verdict as a pull quote,
+   then the transcript set like a magazine interview. No site nav. */
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const titleCase = slug => String(slug).split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
@@ -17,7 +17,7 @@
     try { if (typeof getPosterPalette === 'function') return getPosterPalette(p.english_name || advisorName(slug), p.chinese_name || ''); } catch (e) {}
     return ['#4a3d2a', '#6b5a3e'];
   }
-  function arch(slug, cls = 'sd-av') {
+  function face(slug, cls = 'sd-face') {
     const [c1, c2] = palette(slug);
     return `<span class="${cls}" style="--c1:${c1};--c2:${c2}">${imgTag(`assets/character_cutouts/${slug}.${window.ASK_SOCRATES_CATALOG ? 'webp' : 'png'}`)}</span>`;
   }
@@ -30,7 +30,13 @@
   async function loadFull(user, advisor) {
     const api = window.ASK_SOCRATES_API;
     if (api && user.id) {
-      try { const r = await fetch(`${api}/stories/${user.id}`); if (r.ok) return await r.json(); } catch (e) { /* bundled copy */ }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
+      try {
+        const r = await fetch(`${api}/stories/${user.id}`, {signal: ctrl.signal});
+        if (r.ok) return await r.json();
+      } catch (e) { /* bundled copy */ }
+      finally { clearTimeout(timer); }
     }
     return {...user};
   }
@@ -78,7 +84,7 @@
     root.querySelector('.sd-comments-list').innerHTML = all.map(c => `<div class="sd-comment">
       <span class="sd-comment-av">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy">` : esc(String(c.name || '?').charAt(0))}</span>
       <div><div class="sd-comment-head"><b>${esc(c.name)}</b>${c.is_author ? '<em>author</em>' : ''}${c.mine ? '<em>you</em>' : ''}<span>♥ ${esc(c.likes ?? 0)}</span></div>
-      <p>${esc(c.text)}</p></div></div>`).join('') || '<p class="sd-empty">No comments yet.</p>';
+      <p>${esc(c.text)}</p></div></div>`).join('') || '<p class="sd-empty">No responses yet.</p>';
   }
 
   async function open(user, advisor) {
@@ -104,53 +110,74 @@
     const isTable = story.mode === 'roundtable' || participants.length > 1;
     const sum = story.summary || {};
     const first = (story.name || 'User').split(' ')[0];
+    const qlen = (story.question || '').length;
+    const num = /-(\d+)$/.exec(String(story.id || ''));
     const userAv = story.avatar ? `<img class="sd-uav" src="${esc(story.avatar)}" alt="">` : `<span class="sd-uav">${esc(first[0])}</span>`;
+
     let prev = '';
+    let opened = false;
     const chat = turns.map(t => {
-      if (t.speaker === 'system') { prev = ''; return `<div class="sd-sys"><span>${esc(/roundtable/i.test(t.text) ? 'Moved to the roundtable' : t.text)}</span></div>`; }
+      if (t.speaker === 'system') {
+        prev = '';
+        return `<div class="sd-sys"><span>${esc(/roundtable/i.test(t.text) ? 'The roundtable' : t.text)}</span></div>`;
+      }
       const mine = t.speaker === 'user';
       const cont = t.speaker === prev;
       prev = t.speaker;
-      return `<div class="sd-msg${mine ? ' is-user' : ''}${cont ? ' is-cont' : ''}">
-        <div class="sd-msg-av">${cont ? '' : (mine ? userAv : arch(t.speaker))}</div>
-        <div class="sd-msg-body">${cont ? '' : `<span class="sd-who">${esc(mine ? first : nameOf(t.speaker))}</span>`}<div class="sd-bubble">${esc(t.text)}</div></div>
+      const drop = !mine && !opened && !cont;
+      if (drop) opened = true;
+      return `<div class="sd-turn${mine ? ' is-user' : ''}${cont ? ' is-cont' : ''}${drop ? ' is-open' : ''}">
+        <div class="sd-turn-who">${cont ? '' : `<span class="sd-turn-name">${esc(mine ? first : nameOf(t.speaker))}</span>`}</div>
+        <p class="sd-turn-text">${esc(t.text)}</p>
       </div>`;
     }).join('');
+
     const voices = (sum.positions || []).length
-      ? sum.positions.map(p => `<li>${arch(p.speaker)}<div><b>${esc(nameOf(p.speaker))}</b><p>${esc(p.stance || p.text || '')}</p></div></li>`).join('')
-      : participants.map(s => `<li>${arch(s)}<div><b>${esc(nameOf(s))}</b></div></li>`).join('');
+      ? sum.positions.map(p => `<li>${face(p.speaker)}<div><b>${esc(nameOf(p.speaker))}</b><p>${esc(p.stance || p.text || '')}</p></div></li>`).join('')
+      : participants.map(s => `<li>${face(s)}<div><b>${esc(nameOf(s))}</b></div></li>`).join('');
     const turnCount = turns.filter(t => t.speaker !== 'system').length;
 
     root.innerHTML = `<div class="sd-page">
       <header class="sd-bar">
         <button class="sd-back" type="button" data-sd-back aria-label="Back to stories">← Stories</button>
-        <span class="sd-bar-meta">${esc([isTable ? 'Roundtable' : 'One-on-one', date].filter(Boolean).join(' · '))}</span>
+        <span class="sd-bar-meta">Feature${num ? ` No. ${num[1]}` : ''}</span>
         <span class="sd-bar-end"><span class="sd-tip" hidden>Link copied</span><button type="button" class="sd-share" data-sd-share>Share</button></span>
       </header>
-      <div class="sd-grid">
-        <article class="sd-brief">
-          <div class="sd-byline">${userAv}<div><b>${esc(story.name || '')}</b><span>${esc([story.age, story.role, story.city].filter(Boolean).join(' · '))}</span></div></div>
-          <h1 class="sd-q">${esc(story.question)}</h1>
-          ${sum.tldr || story.context ? `<p class="sd-tldr">${esc(sum.tldr || story.context)}</p>` : ''}
-          <div class="sd-label">${isTable ? 'Where each voice landed' : 'The advice'}</div>
-          <ul class="sd-voices">${voices}</ul>
-          ${sum.conclusion ? `<div class="sd-label">The answer</div><p class="sd-answer">${esc(sum.conclusion)}</p>` : ''}
-          ${story.outcome ? `<div class="sd-label">What happened next</div><p class="sd-after">${esc(story.outcome)}</p>` : ''}
-          <div class="sd-actions">
-            <button type="button" class="sd-act" data-st-like aria-label="Like"><i>♥</i><b></b></button>
-            <button type="button" class="sd-act" data-sd-jump aria-label="Comments"><i>❝</i><b data-st-comment-count></b></button>
-            <button class="sd-ask" type="button" data-st-ask>Ask your own</button>
-          </div>
-          <section class="sd-comments">
-            <form class="sd-comment-form"><input name="c" placeholder="Add a thought" autocomplete="off"><button type="submit">Post</button></form>
-            <div class="sd-comments-list"></div>
+      <div class="sd-scroll">
+        <article class="sd-article">
+          <header class="sd-hero">
+            <div class="sd-eyebrow"><span>${esc(nameOf(story.advisor_slug))}</span><i></i><span>${esc(isTable ? 'Roundtable' : 'One-on-one')}</span><span>${esc(date)}</span></div>
+            <h1 class="sd-headline${qlen > 68 ? ' is-long' : qlen > 42 ? ' is-mid' : ''}">${esc(story.question)}</h1>
+            <div class="sd-hero-foot">
+              ${sum.tldr || story.context ? `<p class="sd-deck">${esc(sum.tldr || story.context)}</p>` : '<span></span>'}
+              <div class="sd-byline">${userAv}<div><b>${esc(story.name || '')}</b><span>${esc([story.age, story.role, story.city].filter(Boolean).join(' · '))}</span></div></div>
+            </div>
+          </header>
+          ${sum.conclusion ? `<section class="sd-verdict">
+            <h2 class="sd-label">The answer</h2>
+            <blockquote>${esc(sum.conclusion)}</blockquote>
+            ${story.outcome ? `<p class="sd-outcome">${esc(story.outcome)}</p>` : ''}
+          </section>` : ''}
+          <section class="sd-voices-band">
+            <h2 class="sd-label">The voices</h2>
+            <ul class="sd-voices">${voices}</ul>
           </section>
-          <p class="sd-note">Illustrative story. The person is fictional; advisor replies are AI personas.</p>
+          <section class="sd-feature">
+            <div class="sd-feature-head"><h2 class="sd-label">The conversation</h2><span>${turnCount} turns</span></div>
+            <div class="sd-chat">${chat}</div>
+            <div class="sd-actions">
+              <button type="button" class="sd-act" data-st-like aria-label="Like"><i>♥</i><b></b></button>
+              <button type="button" class="sd-act" data-sd-jump aria-label="Responses"><i>❝</i><b data-st-comment-count></b></button>
+              <button class="sd-ask" type="button" data-st-ask>Ask your own</button>
+            </div>
+            <section class="sd-comments">
+              <h2 class="sd-label sd-comments-label">Responses</h2>
+              <form class="sd-comment-form"><input name="c" placeholder="Add a thought" autocomplete="off"><button type="submit">Post</button></form>
+              <div class="sd-comments-list"></div>
+            </section>
+            <p class="sd-note">Illustrative story. The person is fictional; advisor replies are AI personas.</p>
+          </section>
         </article>
-        <section class="sd-convo">
-          <div class="sd-label sd-convo-label">The conversation<span>${turnCount} turns</span></div>
-          <div class="sd-chat">${chat}</div>
-        </section>
       </div>
     </div>`;
     renderSocial(story);

@@ -152,21 +152,13 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1px solid rgba(212,175,123,0.34);
+      border: 1px solid rgba(255,255,255,0.16);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255,255,255,0.03);
+      background: rgba(255,255,255,0.02);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
       font-size: 0.9rem;
-      overflow: hidden;
-    }
-    .brand-mark img,
-    .brand-mark svg {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
     }
     .brand-copy {
       display: flex;
@@ -2319,72 +2311,6 @@
       position: relative;
       z-index: 1;
     }
-    /* Back cover intro block — sits where the name used to be, leaves the answer more room */
-    .back-intro-block {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding: 0 88px 10px 0;
-      margin-bottom: 2px;
-      border-bottom: 1.5px solid rgba(17,17,17,0.14);
-    }
-    .back-intro-block::before {
-      content: '';
-      position: absolute;
-      top: -8px;
-      right: 0;
-      width: 72px;
-      height: 7px;
-      background: var(--back-accent-main);
-      pointer-events: none;
-    }
-    .back-intro-line {
-      font-family: var(--font-serif);
-      font-size: 0.9rem;
-      line-height: 1.32;
-      color: #171512;
-      letter-spacing: 0.01em;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    /* Cursor-following tooltip — full sentence appears in a rounded bubble at the pointer */
-    #hover-tip {
-      position: fixed;
-      top: 0;
-      left: 0;
-      z-index: 99999;
-      max-width: 330px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: rgba(23,21,18,0.95);
-      color: #f7f2e8;
-      font-family: var(--font-serif);
-      font-size: 0.82rem;
-      line-height: 1.45;
-      letter-spacing: 0.01em;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.26), 0 2px 8px rgba(0,0,0,0.12);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
-      opacity: 0;
-      transition: opacity 120ms ease;
-      pointer-events: none;
-      will-change: transform;
-    }
-    #hover-tip.is-visible { opacity: 1; }
-    .back-intro-meta {
-      font-size: 0.55rem;
-      line-height: 1.3;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: rgba(17,17,17,0.45);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
     .back-name-row::before {
       content: '';
       position: absolute;
@@ -4373,10 +4299,11 @@
     .person-chat-meta { font-size: 0.7rem; letter-spacing: 0.08em; color: rgba(246,240,231,0.4); }
     .person-chat-back { border-color: rgba(212,175,123,0.25); background: none; font-size: 0.68rem; letter-spacing: 0.04em; }
 </style>
-  <link rel="stylesheet" href="assets/story-community.css?v=20261128r">
-  <link rel="stylesheet" href="assets/agora.css?v=20261128r">
-  <link rel="stylesheet" href="assets/advisor-life.css?v=20261128r">
-  <link rel="stylesheet" href="assets/mobile.css?v=20261128r">
+  <link rel="stylesheet" href="assets/story-community.css?v=20261203a">
+  <link rel="stylesheet" href="assets/story-detail.css?v=20261203a">
+  <link rel="stylesheet" href="assets/agora.css?v=20261203a">
+  <link rel="stylesheet" href="assets/advisor-life.css?v=20261203a">
+  <link rel="stylesheet" href="assets/mobile.css?v=20261203a">
 </head>
 <body>
 
@@ -4423,7 +4350,7 @@
     <header>
       <div class="topbar">
         <a class="brand" href="#">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 80 80" role="img" aria-label="Dear Socrates"><rect width="80" height="80" fill="#141210"/><circle cx="33" cy="33" r="25" fill="#efe6d6"/><path d="M80 80H41a39 39 0 0 1 39-39z" fill="#d4af7b"/><circle cx="33" cy="33" r="11.5" fill="#141210"/><circle cx="60" cy="19" r="4.6" fill="#d4af7b"/></svg></span>
+          <span class="brand-mark">S</span>
           <span class="brand-copy">
             <span class="logo">Dear <i>Socrates</i></span>
           </span>
@@ -4646,12 +4573,12 @@
 <script src="api-config.js"></script>
 <script src="public-preview.js"></script>
 <script src="assets/story-community.js"></script>
-<script src="assets/story-community-ui.js?v=20261128r"></script>
-<script src="assets/story-detail.js?v=20261128r"></script>
+<script src="assets/story-community-ui.js?v=20261203a"></script>
+<script src="assets/story-detail.js?v=20261203a"></script>
 <script src="assets/person-timelines.js" defer></script>
-<script src="assets/advisor-life.js?v=20261128r" defer></script>
-<script src="assets/agora.js?v=20261128r" defer></script>
-<script src="assets/agora-floor.js?v=20261128r" defer></script>
+<script src="assets/advisor-life.js?v=20261203a" defer></script>
+<script src="assets/agora.js?v=20261203a" defer></script>
+<script src="assets/agora-floor.js?v=20261203a" defer></script>
 <script>
 // ─── LINE AVATAR SVGs ───
 // Each person has a unique minimalist line-art face silhouette
@@ -8300,56 +8227,6 @@ function buildBackKeywords(card) {
   ].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 8);
 }
 
-const DOMAIN_EN = {
-  '哲学 / 思想家': 'Philosophy',
-  '古代文明 / 帝王 / 战略家': 'Empires & Strategy',
-  '文学家 / 作家': 'Literature',
-  '企业家 / 科技领袖': 'Founders & Tech Leaders',
-  '电影 / 动漫 / 小说角色': 'Screen & Fiction',
-  '科学家 / 发明家': 'Science & Invention',
-  '数学 / 计算机 / AI': 'Math, Computing & AI',
-  '体育传奇': 'Sports Legends',
-  '艺术家 / 音乐家': 'Art & Music',
-  '动漫 / 游戏角色': 'Anime & Games',
-  '导演 / 编剧 / 电影大师': 'Filmmaking',
-  '政治 / 历史人物': 'Politics & History',
-  '建筑 / 设计 / 时尚': 'Design & Fashion',
-  '神话 / 传说人物': 'Myth & Legend',
-  '经典小说角色': 'Classic Fiction',
-  '探险家 / 冒险者': 'Explorers',
-  '社会运动 / 精神领袖': 'Movements & Faith',
-  '心理学 / 自我成长领域': 'Psychology'
-};
-const ARCHETYPE_EN = {
-  '战略家': 'Strategist', '科学探索者': 'Explorer of Ideas', '系统工程师': 'Systems Thinker',
-  '人性观察者': 'Observer of Human Nature', '冠军心态': 'Champion Mindset', '战斗意志': 'Fighting Spirit',
-  '创造者': 'Maker', '叙事者': 'Storyteller', '思想导师': 'Thought Mentor', '开拓者': 'Pioneer',
-  '设计思维': 'Design Thinker', '英雄原型': 'Hero Archetype', '领导者': 'Leader', '冒险家': 'Adventurer',
-  '行动者': 'Doer', '道德抉择': 'Moral Compass', '创业狂人': 'Startup Maverick', '心智教练': 'Mind Coach',
-  '浪漫主义/文艺型': 'Romantic', '痛苦成长型': 'Forged by Hardship', '精神自由型': 'Free Spirit',
-  '野心家/权力型': 'Power Player', '极端理性': 'Rationalist', '理想主义': 'Idealist',
-  '孤独天才': 'Lone Genius', '深度洞察者': 'Deep Observer', '温柔导师型': 'Gentle Mentor',
-  '黑暗魅力型': 'Dark Charisma'
-};
-function hasCJK(value) {
-  return /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff]/.test(String(value || ''));
-}
-function englishOnly(value, fallback) {
-  const text = String(value || '').trim();
-  return (!text || hasCJK(text)) ? (fallback || '') : text;
-}
-function enDomain(card) {
-  const key = String(card.domain || '').trim();
-  return DOMAIN_EN[key] || (hasCJK(key) ? 'Advisor' : (key || 'Advisor'));
-}
-function enArchetype(card) {
-  const key = String(card.archetype || '').trim();
-  return ARCHETYPE_EN[key] || (hasCJK(key) ? 'Original Thinker' : (key || 'Original Thinker'));
-}
-function enEraLine(card) {
-  return englishOnly(card.eraLine, '') || englishOnly(card.posterNote, '') || enDomain(card);
-}
-
 function buildBackMeta(card) {
   const domain = card.domain || 'Think Tank Advisor';
   const archetype = card.archetype || 'Multidimensional Thinker';
@@ -8373,7 +8250,7 @@ function buildCardViewModel(rec, detail) {
   const staticConfig = CELEBRITIES[detail.chinese_name] || {};
   const profile = detail.persona_profile || {};
   const [posterColor, posterColorSoft] = getPosterPalette(detail.english_name, detail.chinese_name);
-  const intro = englishOnly(profile.one_line_identity, '') || englishOnly(detail.era_context, '') || '';
+  const intro = profile.one_line_identity || detail.brief_intro || rec.reason;
   const domain = profile.domain_category || detail.domain_category || '';
   const archetype = profile.archetype || detail.ai_archetype || '';
   const traits = normalizeItems(detail.persona_traits || [], 4);
@@ -8383,10 +8260,9 @@ function buildCardViewModel(rec, detail) {
     slug: rec.person_slug,
     name: detail.english_name || detail.chinese_name || rec.person_name,
     englishName: detail.english_name || '',
-    era: (englishOnly(detail.era_context, '') || 'Think Tank').toUpperCase(),
-    eraLine: englishOnly(detail.era_context, ''),
+    era: (detail.era_context || detail.domain_category || 'THINK TANK').toUpperCase(),
     posterTitle: toPosterTitle(detail.english_name, detail.chinese_name).filter(Boolean),
-    posterNote: englishOnly(staticConfig.posterNote, '') || englishOnly(detail.era_context, ''),
+    posterNote: staticConfig.posterNote || detail.brief_intro || rec.reason,
     posterColor,
     posterColorSoft,
     image: normalizePortrait(detail.portrait_asset, detail.english_name, detail.chinese_name || rec.person_name, detail.domain_category),
@@ -8662,10 +8538,10 @@ function buildPeoplePageViewModel(person, index = 0) {
     englishName: person.english_name || '',
     domain: person.domain_category || 'Think Tank',
     archetype: person.ai_archetype || '',
-    intro: englishOnly(person.era_context, '') || person.brief_intro || '',
-    era: (englishOnly(person.era_context, '') || 'Think Tank').toUpperCase(),
+    intro: person.brief_intro || '',
+    era: (person.era_context || person.domain_category || 'THINK TANK').toUpperCase(),
     posterTitle: toPosterTitle(person.english_name, person.chinese_name).filter(Boolean),
-    posterNote: englishOnly(staticConfig.posterNote, '') || englishOnly(person.era_context, '') || englishOnly(reason, ''),
+    posterNote: staticConfig.posterNote || reason,
     image: normalizePortrait(person.portrait_asset, person.english_name, person.chinese_name || person.slug, person.domain_category),
     posterColor,
     posterColorSoft,
@@ -8753,7 +8629,7 @@ function renderPeopleGrid() {
               <img class="poster-cutout echo" src="${person.image}" alt="">
               <img class="poster-cutout main" src="${person.image}" alt="${escapeHTML(person.name)}">
               <div class="poster-footer">
-                <div class="poster-caption">${escapeHTML(enDomain(person))}</div>
+                <div class="poster-caption">${escapeHTML(person.tags[0] || person.domain || 'Think Tank')}</div>
                 <div class="poster-flip">Chat</div>
               </div>
             </div>
@@ -11036,7 +10912,7 @@ function renderCards(cardItems) {
                   <img class="poster-cutout echo" src="${card.image}" alt="">
                   <img class="poster-cutout main" src="${card.image}" alt="${escapeHTML(card.name)}">
                   <div class="poster-footer">
-                    <div class="poster-caption">${escapeHTML(enDomain(card))}</div>
+                    <div class="poster-caption">${escapeHTML(card.tags[0] || 'Think Tank')}</div>
                     <div class="poster-flip">Open Back</div>
                   </div>
                   <button class="poster-chat-btn" type="button" data-chat-slug="${escapeHTML(card.slug)}">Talk 1:1 <span aria-hidden="true">→</span></button>
@@ -11046,9 +10922,12 @@ function renderCards(cardItems) {
                     <div class="back-index">Card 0${i + 1}</div>
                   </div>
                   <div class="back-body">
-                    <div class="back-intro-block">
-                      <div class="back-intro-line">${escapeHTML(enEraLine(card))}</div>
-                      <div class="back-intro-meta">${escapeHTML(enDomain(card))} · ${escapeHTML(enArchetype(card))}</div>
+                    <div class="back-name-row">
+                      <div class="back-name-block">
+                        <div class="back-name">${escapeHTML(card.name)}</div>
+                        <div class="back-subname">${escapeHTML(card.englishName || card.name)}</div>
+                      </div>
+                      <div class="back-era">${escapeHTML(card.era)}</div>
                     </div>
 
                     <div class="back-scroll">
@@ -11059,13 +10938,23 @@ function renderCards(cardItems) {
                         <div class="back-answer">${escapeHTML(buildQuote(card))}</div>
                       </div>
 
-                      ${hasCJK(card.reason) ? '' : `
                       <div class="back-section">
-                        <div class="back-section-label">Why this advisor</div>
-                        <div class="back-rationale">${escapeHTML(card.reason)}</div>
-                      </div>`}
+                        <div class="back-section-label">Character perspective</div>
+                        <div class="back-meta">${buildBackMeta(card)}</div>
+                        <div class="back-intro" style="margin-top:10px;">${escapeHTML(card.intro || card.title)}</div>
+                      </div>
 
-                      <div class="back-section back-citations-section" style="${card.citations.length && !hasCJK(JSON.stringify(card.citations)) ? '' : 'display:none;'}">
+                      <div class="back-section">
+                        <div class="back-section-label">Reason for Recommendation</div>
+                        <div class="back-rationale">${escapeHTML(card.reason)}</div>
+                      </div>
+
+                      <div class="back-section">
+                        <div class="back-section-label">Keywords</div>
+                        <div class="back-keywords-text">${buildBackKeywordText(card)}</div>
+                      </div>
+
+                      <div class="back-section back-citations-section" style="${card.citations.length ? '' : 'display:none;'}">
                         <div class="back-section-label">Basis for Reference</div>
                         <div class="back-citations">${buildCitationMarkup(card)}</div>
                       </div>
@@ -11300,26 +11189,6 @@ function renderCards(cardItems) {
     }
   }
 
-  // Any click inside a card flips it — no matter which part of the card you hit.
-  let lastCardHit = 0;
-  function cardAtPoint(x, y) {
-    let best = null;
-    cards.forEach((card) => {
-      const rect = card.getBoundingClientRect();
-      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
-      const area = rect.width * rect.height;
-      if (!best || area < best.area) best = { card, area };
-    });
-    return best ? best.card : null;
-  }
-  async function flipFromCard(card, source) {
-    if (!card) return;
-    const now = Date.now();
-    if (now - lastCardHit < 350) return;
-    lastCardHit = now;
-    await handleCardInteraction(Number(card.dataset.index), { source });
-  }
-
   track.addEventListener('click', async (event) => {
     const chatBtn = event.target.closest?.('[data-chat-slug]');
     if (chatBtn) {
@@ -11335,16 +11204,10 @@ function renderCards(cardItems) {
       openCardChat(hitChat.dataset.chatSlug);
       return;
     }
-    const card = hit?.closest?.('.card') || cardAtPoint(event.clientX, event.clientY);
-    await flipFromCard(card, 'track-click');
-  });
-
-  cards.forEach((card) => {
-    card.addEventListener('click', async (event) => {
-      if (event.target.closest?.('[data-chat-slug]')) return;
-      if (suppressClick) return;
-      await flipFromCard(card, 'card-click');
-    });
+    const card = hit?.closest?.('.card');
+    if (!card || !track.contains(card)) return;
+    const index = Number(card.dataset.index);
+    await handleCardInteraction(index, { source: 'track-click' });
   });
 
   roundtableBtn?.addEventListener('click', async () => {
@@ -11407,77 +11270,6 @@ function renderCards(cardItems) {
       card.style.setProperty('--tilt-y', '0deg');
     });
   });
-
-  /* Tooltip that rides the cursor: shows the untruncated sentence in a small rounded bubble */
-  (function initHoverTip() {
-    if (window.__hoverTipReady) return;
-    window.__hoverTipReady = true;
-
-    const tip = document.createElement('div');
-    tip.id = 'hover-tip';
-    tip.setAttribute('role', 'tooltip');
-    document.body.appendChild(tip);
-
-    let active = null;
-    let raf = 0;
-    let px = 0;
-    let py = 0;
-
-    const render = () => {
-      raf = 0;
-      if (!active) return;
-      const pad = 12;
-      const w = tip.offsetWidth;
-      const h = tip.offsetHeight;
-      let left = px + 18;
-      let top = py + 22;
-      if (left + w + pad > window.innerWidth) left = Math.max(pad, px - w - 18);
-      if (top + h + pad > window.innerHeight) top = Math.max(pad, py - h - 16);
-      tip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
-    };
-
-    const show = (el) => {
-      const text = (el.dataset.tip || el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text) return;
-      tip.textContent = text;
-      tip.classList.add('is-visible');
-      if (!raf) raf = requestAnimationFrame(render);
-    };
-
-    const hide = () => {
-      active = null;
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      tip.classList.remove('is-visible');
-    };
-
-    document.addEventListener('mouseover', (event) => {
-      const el = event.target.closest ? event.target.closest('[data-tip], .back-intro-line, .back-intro-meta, .poster-subcopy') : null;
-      if (!el || el === active) return;
-      const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
-      if (!el.dataset.tip && !clipped) return;
-      active = el;
-      px = event.clientX;
-      py = event.clientY;
-      show(el);
-    });
-
-    document.addEventListener('mousemove', (event) => {
-      if (!active) return;
-      px = event.clientX;
-      py = event.clientY;
-      if (!raf) raf = requestAnimationFrame(render);
-    });
-
-    document.addEventListener('mouseout', (event) => {
-      if (!active) return;
-      const to = event.relatedTarget;
-      if (to && active.contains(to)) return;
-      hide();
-    });
-
-    window.addEventListener('scroll', hide, { passive: true });
-    window.addEventListener('blur', hide);
-  })();
 
   cards.forEach((card) => card.classList.remove('is-active'));
   let previewSelectCard = () => {};

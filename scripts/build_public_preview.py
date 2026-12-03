@@ -46,7 +46,7 @@ def main() -> None:
         source = source.replace(before, after)
     source = source.replace('assets/character_cutouts/${slug}.png', 'assets/character_cutouts/${slug}.webp')
 
-    for name in ['story-community.js', 'story-community-ui.js', 'story-detail.js', 'story-community.css', 'advisor-life.js', 'advisor-life.css', 'mobile.css', 'person-timelines.js', 'agora.css', 'agora.js', 'agora-floor.js', 'agora-index-lines.webp', 'agora-debate-lines.webp']:
+    for name in ['story-community.js', 'story-community-ui.js', 'story-detail.js', 'story-community.css', 'story-detail.css', 'advisor-life.js', 'advisor-life.css', 'mobile.css', 'person-timelines.js', 'agora.css', 'agora.js', 'agora-floor.js', 'agora-index-lines.webp', 'agora-debate-lines.webp']:
         shutil.copy2(ROOT / 'assets' / name, DEST / 'assets' / name)
     # Offline snapshot of the Agora (halls, residents, debates on record) for when the backend is unreachable.
     from app.api.routers import agora as agora_api
